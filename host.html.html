@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Host Dashboard - Event Camera</title>
+  <style>
+    :root {
+      --bg: #121110;
+      --card: #1e1c1a;
+      --text: #f7f4ef;
+      --muted: #b5aea4;
+      --accent: #e09f5a;
+      --border: #332f2b;
+      --danger: #e06c6c;
+      --ok: #68b684;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Thai", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    .wrap {
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 20px 16px 48px;
+    }
+    h1 { margin: 0 0 6px; font-size: 1.4rem; }
+    .sub { color: var(--muted); font-size: 0.9rem; margin-bottom: 18px; }
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .tab-btn {
+      padding: 10px 16px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--muted);
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: var(--accent);
+      color: #18130d;
+      border-color: var(--accent);
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+    }
+    .field { margin-bottom: 12px; }
+    label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 5px; }
+    input[type="text"], input[type="number"], input[type="password"], input[type="datetime-local"], select {
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #141210;
+      color: var(--text);
+      font-size: 0.92rem;
+    }
+    .toggle-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+      margin-top: 8px;
+    }
+    .toggle-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #151311;
+      border: 1px solid var(--border);
+      padding: 9px 11px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+    button.primary {
+      padding: 11px 16px;
+      border-radius: 10px;
+      border: none;
+      background: var(--accent);
+      color: #18130d;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    button.secondary {
+      padding: 9px 13px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #282522;
+      color: var(--text);
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.danger {
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid #5c2d2d;
+      background: #331919;
+      color: var(--danger);
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+    .qr-box {
+      display: flex;
+      gap: 16px;
+      align-items: center;
+      flex-wrap: wrap;
+      background: #151311;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      margin-top: 14px;
+    }
+    .qr-box img {
+      width: 160px;
+      height: 160px;
+      background: #fff;
+      padding: 6px;
+      border-radius: 8px;
+    }
+    .photos-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+      gap: 12px;
+      margin-top: 14px;
+    }
+    .photo-card {
+      background: #151311;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .photo-card img {
+      width: 100%;
+      aspect-ratio: 3 / 4;
+      object-fit: cover;
+      display: block;
+    }
+    .photo-body { padding: 8px; font-size: 0.8rem; }
+    .msg { margin-top: 10px; font-size: 0.9rem; }
+    .msg.ok { color: var(--ok); }
+    .msg.err { color: var(--danger); }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>แผงควบคุมฝั่งเจ้าภาพ (Host Dashboard)</h1>
+    <div class="sub">สร้างงาน เจน QR Code ปรับเวลา/โหมด Reveal ระหว่างงาน และจัดการรูปภาพ</div>
+
+    <div class="tabs">
+      <button class="tab-btn active" id="tabCreateBtn" onclick="switchHostTab('create')">สร้างอีเวนต์ใหม่</button>
+      <button class="tab-btn" id="tabManageBtn" onclick="switchHostTab('manage')">จัดการงานเดิม & รูปภาพ</button>
+    </div>
+
+    <!-- แท็บ 1: สร้างอีเวนต์ใหม่ -->
+    <section id="createSection" class="card">
+      <div class="grid-2">
+        <div class="field">
+          <label>ชื่องาน / อีเวนต์</label>
+          <input type="text" id="c_event_name" placeholder="เช่น งานแต่งนนท์ & ฟ้า" />
+        </div>
+        <div class="field">
+          <label>รหัส PIN สำหรับเข้าหน้าจัดการ</label>
+          <input type="text" id="c_host_pin" value="1234" />
+        </div>
+        <div class="field">
+          <label>โควตารูปต่อคน (0 = ไม่จำกัด)</label>
+          <select id="c_photo_limit">
+            <option value="5">5 รูป</option>
+            <option value="10" selected>10 รูป</option>
+            <option value="15">15 รูป</option>
+            <option value="25">25 รูป</option>
+            <option value="0">ไม่จำกัด (0)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>สัดส่วนหลักของงาน (ป้องกันกรอบเบี้ยว)</label>
+          <select id="c_aspect_ratio">
+            <option value="3:4" selected>แนวตั้ง 3:4</option>
+            <option value="4:3">แนวนอน 4:3</option>
+            <option value="1:1">จัตุรัส 1:1</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>โหมดเปิดเผยรูป (Reveal)</label>
+          <select id="c_reveal_mode">
+            <option value="scheduled" selected>รอเวลาเฉลย (Scheduled)</option>
+            <option value="instant">ดูได้เลยทันที (Instant)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>วัน-เวลาเปิดเผยรูป (กรณี Scheduled)</label>
+          <input type="datetime-local" id="c_reveal_at" />
+        </div>
+      </div>
+
+      <div class="field">
+        <label>ฟีเจอร์เสริม (Optional Toggles)</label>
+        <div class="toggle-list">
+          <label class="toggle-item"><input type="checkbox" id="c_opt_upload" /> อัปโหลดรูปจากคลังภาพ</label>
+          <label class="toggle-item"><input type="checkbox" id="c_opt_tags" /> แท็กโซน / โต๊ะ / ช่วงเวลา</label>
+          <label class="toggle-item"><input type="checkbox" id="c_opt_frames" /> เลือกกรอบรูปหลายแบบ</label>
+          <label class="toggle-item"><input type="checkbox" id="c_opt_date_stamp" /> ประทับวันที่สไตล์กล้องฟิล์ม</label>
+          <label class="toggle-item"><input type="checkbox" id="c_opt_caption" /> ข้อความอวยพรสั้น ๆ</label>
+          <label class="toggle-item"><input type="checkbox" id="c_opt_shoot_window" /> จำกัดช่วงเวลาถ่ายสด</label>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label>รายการแท็ก (คั่นด้วยจุลภาค ,)</label>
+          <input type="text" id="c_tag_list" placeholder="โต๊ะ VIP, หน้าเวที, After Party" />
+        </div>
+        <div class="field">
+          <label>รูปแบบข้อความอวยพร</label>
+          <select id="c_caption_mode">
+            <option value="both" selected>ฝังบนภาพและเก็บใต้ภาพ</option>
+            <option value="embed">ฝังบนภาพอย่างเดียว</option>
+            <option value="note">เก็บเป็นข้อความกำกับภาพอย่างเดียว</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>เริ่มเปิดให้ถ่ายรูป (กรณีจำกัดช่วงเวลา)</label>
+          <input type="datetime-local" id="c_shoot_start" />
+        </div>
+        <div class="field">
+          <label>ปิดรับการถ่ายรูป (กรณีจำกัดช่วงเวลา)</label>
+          <input type="datetime-local" id="c_shoot_end" />
+        </div>
+      </div>
+
+      <button class="primary" onclick="createEvent()">สร้างอีเวนต์ & สร้าง QR Code</button>
+      <div class="msg" id="createMsg"></div>
+
+      <div class="qr-box hidden" id="createdQrBox">
+        <img id="createdQrImg" alt="QR Code" />
+        <div>
+          <div><strong>รหัสงาน (Event ID):</strong> <span id="createdEventId"></span></div>
+          <div style="margin-top:6px;"><strong>ลิงก์ฝั่งแขก:</strong> <a id="createdGuestLink" href="#" target="_blank" style="color:var(--accent); word-break:break-all;"></a></div>
+          <button class="secondary" style="margin-top:10px;" onclick="window.print()">พิมพ์หน้า QR Code</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- แท็บ 2: จัดการงานเดิม & รูปภาพ -->
+    <section id="manageSection" class="hidden">
+      <div class="card">
+        <div class="grid-2">
+          <div class="field">
+            <label>Event ID</label>
+            <input type="text" id="m_event_id" placeholder="เช่น EVT_A1B2C3" />
+          </div>
+          <div class="field">
+            <label>รหัส PIN เจ้าภาพ</label>
+            <input type="password" id="m_host_pin" placeholder="รหัส PIN" />
+          </div>
+        </div>
+        <button class="primary" onclick="loadEventForManage()">โหลดข้อมูลงานและรูปภาพ</button>
+        <div class="msg" id="manageMsg"></div>
+      </div>
+
+      <div class="card hidden" id="settingsEditorCard">
+        <h3 style="margin-top:0;">ปรับการตั้งค่าระหว่างงาน (อัปเดตสดทันที)</h3>
+        <div class="grid-2">
+          <div class="field">
+            <label>โหมด Reveal</label>
+            <select id="m_reveal_mode">
+              <option value="scheduled">รอเวลาเฉลย (Scheduled)</option>
+              <option value="instant">ดูได้เลยทันที (Instant)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>วัน-เวลา Reveal</label>
+            <input type="datetime-local" id="m_reveal_at" />
+          </div>
+          <div class="field">
+            <label>โควตาต่อคน (0 = ไม่จำกัด)</label>
+            <input type="number" id="m_photo_limit" min="0" />
+          </div>
+        </div>
+
+        <div class="toggle-list">
+          <label class="toggle-item"><input type="checkbox" id="m_opt_upload" /> อัปโหลดรูปจากคลังภาพ</label>
+          <label class="toggle-item"><input type="checkbox" id="m_opt_tags" /> แท็กโซน/โต๊ะ/ช่วงเวลา</label>
+          <label class="toggle-item"><input type="checkbox" id="m_opt_frames" /> เลือกกรอบรูปหลายแบบ</label>
+          <label class="toggle-item"><input type="checkbox" id="m_opt_date_stamp" /> ประทับวันที่สไตล์ฟิล์ม</label>
+          <label class="toggle-item"><input type="checkbox" id="m_opt_caption" /> ข้อความอวยพรสั้น ๆ</label>
+        </div>
+
+        <div style="margin-top:14px; display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="primary" onclick="saveEventSettings()">บันทึกการเปลี่ยนแปลง</button>
+          <button class="secondary" onclick="quickInstantReveal()">เปลี่ยนเป็น "ดูได้เลยทันที"</button>
+        </div>
+        <div class="msg" id="saveMsg"></div>
+      </div>
+
+      <div class="card hidden" id="photosManagerCard">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <h3 style="margin:0;">รูปภาพในงาน (<span id="photoCount">0</span>)</h3>
+          <button class="secondary" onclick="loadPhotosForManage()">รีเฟรชรูป</button>
+        </div>
+        <div class="photos-grid" id="managePhotosGrid"></div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzFMEHCpzYjXzbOL7p2cEIsitJA0dmBqGn-dfpGHaTM4DrL6bqDo3IaBaDv1ofOYBE/exec';
+    // ที่อยู่หน้าเว็บฝั่งแขก (เช่น https://username.github.io/event-cam/index.html)
+    // หากอยู่โฟลเดอร์เดียวกันจะคำนวณอัตโนมัติ
+    const GUEST_PAGE_URL = window.location.href.replace(/host\.html.*$/i, 'index.html');
+
+    function switchHostTab(tab) {
+      const isCreate = tab === 'create';
+      document.getElementById('tabCreateBtn').classList.toggle('active', isCreate);
+      document.getElementById('tabManageBtn').classList.toggle('active', !isCreate);
+      document.getElementById('createSection').classList.toggle('hidden', !isCreate);
+      document.getElementById('manageSection').classList.toggle('hidden', isCreate);
+    }
+
+    function toIsoOrEmpty(inputId) {
+      const val = document.getElementById(inputId).value;
+      return val ? new Date(val).toISOString() : '';
+    }
+
+    async function createEvent() {
+      const name = document.getElementById('c_event_name').value.trim();
+      if (!name) {
+        setMsg('createMsg', 'กรุณากรอกชื่องานก่อนครับ', 'err');
+        return;
+      }
+
+      setMsg('createMsg', 'กำลังสร้างอีเวนต์และโฟลเดอร์บน Google Drive...', '');
+      try {
+        const res = await fetch(APPS_SCRIPT_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'createEvent',
+            event_name: name,
+            host_pin: document.getElementById('c_host_pin').value.trim() || '1234',
+            photo_limit: Number(document.getElementById('c_photo_limit').value),
+            aspect_ratio: document.getElementById('c_aspect_ratio').value,
+            reveal_mode: document.getElementById('c_reveal_mode').value,
+            reveal_at: toIsoOrEmpty('c_reveal_at'),
+            opt_upload: document.getElementById('c_opt_upload').checked,
+            opt_tags: document.getElementById('c_opt_tags').checked,
+            tag_list: document.getElementById('c_tag_list').value.trim(),
+            opt_frames: document.getElementById('c_opt_frames').checked,
+            opt_date_stamp: document.getElementById('c_opt_date_stamp').checked,
+            opt_caption: document.getElementById('c_opt_caption').checked,
+            caption_mode: document.getElementById('c_caption_mode').value,
+            opt_shoot_window: document.getElementById('c_opt_shoot_window').checked,
+            shoot_start: toIsoOrEmpty('c_shoot_start'),
+            shoot_end: toIsoOrEmpty('c_shoot_end')
+          })
+        });
+        const data = await res.json();
+        if (data.status !== 'success') throw new Error(data.message || 'สร้างงานไม่สำเร็จ');
+
+        const guestUrl = `${GUEST_PAGE_URL}?event=${encodeURIComponent(data.eventId)}`;
+        document.getElementById('createdEventId').textContent = data.eventId;
+        const linkEl = document.getElementById('createdGuestLink');
+        linkEl.href = guestUrl;
+        linkEl.textContent = guestUrl;
+
+        // สร้าง QR Code ผ่านบริการ QR สาธารณะสำหรับนำไปปริ้น
+        document.getElementById('createdQrImg').src =
+          `https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent(guestUrl)}`;
+        document.getElementById('createdQrBox').classList.remove('hidden');
+        document.getElementById('m_event_id').value = data.eventId;
+        setMsg('createMsg', 'สร้างอีเวนต์สำเร็จแล้ว!', 'ok');
+      } catch (err) {
+        setMsg('createMsg', 'เกิดข้อผิดพลาด: ' + err.message, 'err');
+      }
+    }
+
+    async function loadEventForManage() {
+      const eventId = document.getElementById('m_event_id').value.trim();
+      if (!eventId) return;
+      setMsg('manageMsg', 'กำลังโหลดข้อมูล...', '');
+
+      try {
+        const res = await fetch(`${APPS_SCRIPT_URL}?action=getEvent&eventId=${encodeURIComponent(eventId)}`);
+        const data = await res.json();
+        if (data.status !== 'success') throw new Error(data.message || 'ไม่พบงาน');
+
+        const ev = data.event;
+        document.getElementById('m_reveal_mode').value = ev.reveal_mode || 'scheduled';
+        document.getElementById('m_photo_limit').value = ev.photo_limit ?? 10;
+        document.getElementById('m_opt_upload').checked = ev.opt_upload === true || ev.opt_upload === 'TRUE';
+        document.getElementById('m_opt_tags').checked = ev.opt_tags === true || ev.opt_tags === 'TRUE';
+        document.getElementById('m_opt_frames').checked = ev.opt_frames === true || ev.opt_frames === 'TRUE';
+        document.getElementById('m_opt_date_stamp').checked = ev.opt_date_stamp === true || ev.opt_date_stamp === 'TRUE';
+        document.getElementById('m_opt_caption').checked = ev.opt_caption === true || ev.opt_caption === 'TRUE';
+
+        if (ev.reveal_at) {
+          const dt = new Date(ev.reveal_at);
+          if (!isNaN(dt)) {
+            const local = new Date(dt.getTime() - dt.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+            document.getElementById('m_reveal_at').value = local;
+          }
+        }
+
+        document.getElementById('settingsEditorCard').classList.remove('hidden');
+        document.getElementById('photosManagerCard').classList.remove('hidden');
+        setMsg('manageMsg', `โหลดงาน "${ev.event_name}" สำเร็จ`, 'ok');
+        loadPhotosForManage();
+      } catch (err) {
+        setMsg('manageMsg', err.message, 'err');
+      }
+    }
+
+    async function saveEventSettings(overrideRevealMode = null) {
+      const eventId = document.getElementById('m_event_id').value.trim();
+      const hostPin = document.getElementById('m_host_pin').value.trim();
+      const mode = overrideRevealMode || document.getElementById('m_reveal_mode').value;
+      if (overrideRevealMode) document.getElementById('m_reveal_mode').value = overrideRevealMode;
+
+      setMsg('saveMsg', 'กำลังบันทึกการตั้งค่า...', '');
+      try {
+        const res = await fetch(APPS_SCRIPT_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'updateEventSettings',
+            eventId,
+            hostPin,
+            updates: {
+              reveal_mode: mode,
+              reveal_at: toIsoOrEmpty('m_reveal_at'),
+              photo_limit: Number(document.getElementById('m_photo_limit').value),
+              opt_upload: document.getElementById('m_opt_upload').checked,
+              opt_tags: document.getElementById('m_opt_tags').checked,
+              opt_frames: document.getElementById('m_opt_frames').checked,
+              opt_date_stamp: document.getElementById('m_opt_date_stamp').checked,
+              opt_caption: document.getElementById('m_opt_caption').checked
+            }
+          })
+        });
+        const data = await res.json();
+        if (data.status !== 'success') throw new Error(data.message || 'บันทึกไม่สำเร็จ');
+        setMsg('saveMsg', 'อัปเดตการตั้งค่าเรียบร้อย แขกที่รีเฟรชหน้าเว็บจะเห็นผลทันที', 'ok');
+      } catch (err) {
+        setMsg('saveMsg', err.message, 'err');
+      }
+    }
+
+    function quickInstantReveal() {
+      saveEventSettings('instant');
+    }
+
+    async function loadPhotosForManage() {
+      const eventId = document.getElementById('m_event_id').value.trim();
+      const res = await fetch(`${APPS_SCRIPT_URL}?action=getGallery&eventId=${encodeURIComponent(eventId)}&isHost=true`);
+      const data = await res.json();
+      const grid = document.getElementById('managePhotosGrid');
+      grid.innerHTML = '';
+      if (data.status !== 'success') return;
+
+      const photos = data.photos || [];
+      document.getElementById('photoCount').textContent = photos.length;
+
+      photos.forEach(p => {
+        const card = document.createElement('div');
+        card.className = 'photo-card';
+        card.innerHTML = `
+          <img src="${p.image_url}" alt="${escapeHtml(p.file_name)}" />
+          <div class="photo-body">
+            <div><strong>${escapeHtml(p.file_name)}</strong></div>
+            ${p.tag ? `<div style="color:var(--accent);">แท็ก: ${escapeHtml(p.tag)}</div>` : ''}
+            ${p.caption ? `<div>${escapeHtml(p.caption)}</div>` : ''}
+            <div style="margin-top:8px;">
+              <button class="danger" onclick="hidePhoto('${p.photo_id}')">ซ่อนรูปนี้</button>
+            </div>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    async function hidePhoto(photoId) {
+      const eventId = document.getElementById('m_event_id').value.trim();
+      const hostPin = document.getElementById('m_host_pin').value.trim();
+      const res = await fetch(APPS_SCRIPT_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          action: 'updatePhotoStatus',
+          eventId,
+          hostPin,
+          photoId,
+          newStatus: 'hidden'
+        })
+      });
+      const data = await res.json();
+      if (data.status === 'success') {
+        loadPhotosForManage();
+      } else {
+        alert(data.message || 'ซ่อนรูปไม่สำเร็จ');
+      }
+    }
+
+    function setMsg(id, text, type) {
+      const el = document.getElementById(id);
+      el.textContent = text;
+      el.className = 'msg' + (type ? ' ' + type : '');
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, s => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[s]));
+    }
+  </script>
+</body>
+</html>
