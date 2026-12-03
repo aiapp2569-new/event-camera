@@ -246,7 +246,7 @@
         </div>
       </div>
 
-      <button class="primary" onclick="createEvent()">สร้างอีเวนต์ & สร้าง QR Code</button>
+      <button class="primary" onclick="createNewEvent()">สร้างอีเวนต์ & สร้าง QR Code</button>
       <div class="msg" id="createMsg"></div>
 
       <div class="qr-box hidden" id="createdQrBox">
@@ -323,8 +323,6 @@
 
   <script>
     const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzFMEHCpzYjXzbOL7p2cEIsitJA0dmBqGn-dfpGHaTM4DrL6bqDo3IaBaDv1ofOYBE/exec';
-    // ที่อยู่หน้าเว็บฝั่งแขก (เช่น https://username.github.io/event-cam/index.html)
-    // หากอยู่โฟลเดอร์เดียวกันจะคำนวณอัตโนมัติ
     const GUEST_PAGE_URL = window.location.href.replace(/host\.html.*$/i, 'index.html');
 
     function switchHostTab(tab) {
@@ -340,7 +338,7 @@
       return val ? new Date(val).toISOString() : '';
     }
 
-    async function createEvent() {
+    async function createNewEvent() {
       const name = document.getElementById('c_event_name').value.trim();
       if (!name) {
         setMsg('createMsg', 'กรุณากรอกชื่องานก่อนครับ', 'err');
@@ -381,7 +379,6 @@
         linkEl.href = guestUrl;
         linkEl.textContent = guestUrl;
 
-        // สร้าง QR Code ผ่านบริการ QR สาธารณะสำหรับนำไปปริ้น
         document.getElementById('createdQrImg').src =
           `https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent(guestUrl)}`;
         document.getElementById('createdQrBox').classList.remove('hidden');
