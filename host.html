@@ -89,6 +89,40 @@
       font-size: 0.88rem;
       cursor: pointer;
     }
+    .asset-picker-box {
+      background: #151311;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      margin-top: 10px;
+    }
+    .asset-picker-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+    .asset-checklist {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+      gap: 8px;
+      max-height: 220px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+    .asset-check-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #1e1c1a;
+      border: 1px solid var(--border);
+      padding: 7px 10px;
+      border-radius: 8px;
+      font-size: 0.83rem;
+      cursor: pointer;
+    }
     button.primary {
       padding: 11px 16px;
       border-radius: 10px;
@@ -260,14 +294,43 @@
           <div class="toggle-list">
             <label class="toggle-item"><input type="checkbox" id="c_opt_upload" /> อัปโหลดรูปจากคลังภาพ</label>
             <label class="toggle-item"><input type="checkbox" id="c_opt_tags" /> แท็กโซน / โต๊ะ / ช่วงเวลา</label>
-            <label class="toggle-item"><input type="checkbox" id="c_opt_frames" checked /> เลือกกรอบรูปหลายแบบ</label>
+            <label class="toggle-item"><input type="checkbox" id="c_opt_frames" checked onchange="toggleAssetSection('c')" /> เลือกกรอบรูปหลายแบบ</label>
+            <label class="toggle-item"><input type="checkbox" id="c_opt_stickers" checked onchange="toggleAssetSection('c')" /> อนุญาตให้แปะสติกเกอร์</label>
             <label class="toggle-item"><input type="checkbox" id="c_opt_date_stamp" /> ประทับวันที่สไตล์กล้องฟิล์ม</label>
             <label class="toggle-item"><input type="checkbox" id="c_opt_caption" /> ข้อความอวยพรสั้น ๆ</label>
             <label class="toggle-item"><input type="checkbox" id="c_opt_shoot_window" /> จำกัดช่วงเวลาถ่ายสด</label>
           </div>
         </div>
 
-        <div class="grid-2">
+        <!-- กล่องเลือกกรอบรูป GLOBAL ที่จะใช้ในงานนี้ -->
+        <div class="asset-picker-box" id="c_frames_picker_box">
+          <div class="asset-picker-header">
+            <strong style="font-size:0.88rem;">เลือกกรอบรูป GLOBAL ที่ใช้ในงานนี้ (กรอบพื้นฐาน 4 แบบมีให้เสมอ)</strong>
+            <div style="display:flex; gap:6px;">
+              <button type="button" class="secondary" onclick="setAllCheckboxes('c_frames_list', true)">เลือกทั้งหมด</button>
+              <button type="button" class="secondary" onclick="setAllCheckboxes('c_frames_list', false)">ไม่เลือกเลย</button>
+            </div>
+          </div>
+          <div class="asset-checklist" id="c_frames_list">
+            <span style="color:var(--muted); font-size:0.82rem;">กำลังโหลดรายการกรอบรูป...</span>
+          </div>
+        </div>
+
+        <!-- กล่องเลือกสติกเกอร์ GLOBAL ที่จะใช้ในงานนี้ -->
+        <div class="asset-picker-box" id="c_stickers_picker_box">
+          <div class="asset-picker-header">
+            <strong style="font-size:0.88rem;">เลือกสติกเกอร์จาก Drive ที่ใช้ในงานนี้ (สติกเกอร์เริ่มต้นมีให้เสมอ)</strong>
+            <div style="display:flex; gap:6px;">
+              <button type="button" class="secondary" onclick="setAllCheckboxes('c_stickers_list', true)">เลือกทั้งหมด</button>
+              <button type="button" class="secondary" onclick="setAllCheckboxes('c_stickers_list', false)">ไม่เลือกเลย</button>
+            </div>
+          </div>
+          <div class="asset-checklist" id="c_stickers_list">
+            <span style="color:var(--muted); font-size:0.82rem;">กำลังโหลดรายการสติกเกอร์...</span>
+          </div>
+        </div>
+
+        <div class="grid-2" style="margin-top:12px;">
           <div class="field">
             <label>รายการแท็ก (คั่นด้วยจุลภาค ,)</label>
             <input type="text" id="c_tag_list" placeholder="โต๊ะ VIP, หน้าเวที, After Party" />
@@ -382,14 +445,39 @@
           <div class="toggle-list">
             <label class="toggle-item"><input type="checkbox" id="m_opt_upload" /> อัปโหลดรูปจากคลังภาพ</label>
             <label class="toggle-item"><input type="checkbox" id="m_opt_tags" /> แท็กโซน / โต๊ะ / ช่วงเวลา</label>
-            <label class="toggle-item"><input type="checkbox" id="m_opt_frames" /> เลือกกรอบรูปหลายแบบ</label>
+            <label class="toggle-item"><input type="checkbox" id="m_opt_frames" onchange="toggleAssetSection('m')" /> เลือกกรอบรูปหลายแบบ</label>
+            <label class="toggle-item"><input type="checkbox" id="m_opt_stickers" onchange="toggleAssetSection('m')" /> อนุญาตให้แปะสติกเกอร์</label>
             <label class="toggle-item"><input type="checkbox" id="m_opt_date_stamp" /> ประทับวันที่สไตล์ฟิล์ม</label>
             <label class="toggle-item"><input type="checkbox" id="m_opt_caption" /> ข้อความอวยพรสั้น ๆ</label>
             <label class="toggle-item"><input type="checkbox" id="m_opt_shoot_window" /> จำกัดช่วงเวลาถ่ายสด</label>
           </div>
         </div>
 
-        <div class="grid-2">
+        <!-- กล่องเลือกกรอบรูปในหน้าแก้ไขงาน -->
+        <div class="asset-picker-box" id="m_frames_picker_box">
+          <div class="asset-picker-header">
+            <strong style="font-size:0.88rem;">กรอบรูปพิเศษที่ใช้ในงานนี้ (กรอบพื้นฐาน 4 แบบมีให้เสมอ)</strong>
+            <div style="display:flex; gap:6px;">
+              <button type="button" class="secondary" onclick="setAllCheckboxes('m_frames_list', true)">เลือกทั้งหมด</button>
+              <button type="button" class="secondary" onclick="setAllCheckboxes('m_frames_list', false)">ไม่เลือกเลย</button>
+            </div>
+          </div>
+          <div class="asset-checklist" id="m_frames_list"></div>
+        </div>
+
+        <!-- กล่องเลือกสติกเกอร์ในหน้าแก้ไขงาน -->
+        <div class="asset-picker-box" id="m_stickers_picker_box">
+          <div class="asset-picker-header">
+            <strong style="font-size:0.88rem;">สติกเกอร์จาก Drive ที่ใช้ในงานนี้ (สติกเกอร์เริ่มต้นมีให้เสมอ)</strong>
+            <div style="display:flex; gap:6px;">
+              <button type="button" class="secondary" onclick="setAllCheckboxes('m_stickers_list', true)">เลือกทั้งหมด</button>
+              <button type="button" class="secondary" onclick="setAllCheckboxes('m_stickers_list', false)">ไม่เลือกเลย</button>
+            </div>
+          </div>
+          <div class="asset-checklist" id="m_stickers_list"></div>
+        </div>
+
+        <div class="grid-2" style="margin-top:12px;">
           <div class="field">
             <label>รายการแท็ก (คั่นด้วยจุลภาค ,)</label>
             <input type="text" id="m_tag_list" placeholder="โต๊ะ VIP, หน้าเวที, After Party" />
@@ -428,6 +516,82 @@
 
     let cachedEvents = [];
     let currentHistoryFilter = 'active'; // 'active' | 'archived'
+    let catalogFrames = [];
+    let catalogStickers = [];
+
+    function toggleAssetSection(prefix) {
+      const showFrames = document.getElementById(`${prefix}_opt_frames`).checked;
+      const showStickers = document.getElementById(`${prefix}_opt_stickers`).checked;
+      document.getElementById(`${prefix}_frames_picker_box`).classList.toggle('hidden', !showFrames);
+      document.getElementById(`${prefix}_stickers_picker_box`).classList.toggle('hidden', !showStickers);
+    }
+
+    function setAllCheckboxes(containerId, checked) {
+      document.querySelectorAll(`#${containerId} input[type="checkbox"]`).forEach(cb => {
+        cb.checked = checked;
+      });
+    }
+
+    function getCheckedValuesCsv(containerId) {
+      const vals = [];
+      document.querySelectorAll(`#${containerId} input[type="checkbox"]:checked`).forEach(cb => {
+        vals.push(cb.value);
+      });
+      return vals.join(',');
+    }
+
+    function renderAssetChecklists(prefix, frames, stickers, selectedFrameCsv = '', selectedStickerCsv = '') {
+      const selectedFrameSet = new Set(String(selectedFrameCsv || '').split(',').map(s => s.trim()).filter(Boolean));
+      const selectedStickerSet = new Set(String(selectedStickerCsv || '').split(',').map(s => s.trim()).filter(Boolean));
+
+      const framesEl = document.getElementById(`${prefix}_frames_list`);
+      if (!frames || frames.length === 0) {
+        framesEl.innerHTML = '<span style="color:var(--muted); font-size:0.82rem;">ยังไม่มีกรอบรูปในชีต Frames (จะมีเฉพาะ 4 กรอบพื้นฐาน)</span>';
+      } else {
+        framesEl.innerHTML = '';
+        frames.forEach(f => {
+          const label = document.createElement('label');
+          label.className = 'asset-check-item';
+          const checked = selectedFrameSet.has(f.frame_id) ? 'checked' : '';
+          label.innerHTML = `<input type="checkbox" value="${escapeHtml(f.frame_id)}" ${checked} /> <span>${escapeHtml(f.frame_name)} (${escapeHtml(f.aspect_ratio)})</span>`;
+          framesEl.appendChild(label);
+        });
+      }
+
+      const stickersEl = document.getElementById(`${prefix}_stickers_list`);
+      if (!stickers || stickers.length === 0) {
+        stickersEl.innerHTML = '<span style="color:var(--muted); font-size:0.82rem;">ยังไม่มีสติกเกอร์ในชีต Stickers (จะมีเฉพาะสติกเกอร์เริ่มต้น)</span>';
+      } else {
+        stickersEl.innerHTML = '';
+        stickers.forEach(s => {
+          const label = document.createElement('label');
+          label.className = 'asset-check-item';
+          const checked = selectedStickerSet.has(s.sticker_id) ? 'checked' : '';
+          label.innerHTML = `<input type="checkbox" value="${escapeHtml(s.sticker_id)}" ${checked} /> <span>${escapeHtml(s.sticker_name)}</span>`;
+          stickersEl.appendChild(label);
+        });
+      }
+
+      toggleAssetSection(prefix);
+    }
+
+    async function loadAssetsCatalog(targetEventId = '') {
+      try {
+        const res = await fetch(`${APPS_SCRIPT_URL}?action=getAssetsCatalog&eventId=${encodeURIComponent(targetEventId)}`);
+        const data = await res.json();
+        if (data.status === 'success') {
+          if (!targetEventId) {
+            catalogFrames = data.frames || [];
+            catalogStickers = data.stickers || [];
+            renderAssetChecklists('c', catalogFrames, catalogStickers, '', '');
+          }
+          return data;
+        }
+      } catch (e) {
+        console.error('Load catalog error:', e);
+      }
+      return { frames: catalogFrames, stickers: catalogStickers };
+    }
 
     function switchHostTab(tab) {
       const isCreate = tab === 'create';
@@ -597,6 +761,9 @@
             opt_tags: document.getElementById('c_opt_tags').checked,
             tag_list: document.getElementById('c_tag_list').value.trim(),
             opt_frames: document.getElementById('c_opt_frames').checked,
+            selected_frames: getCheckedValuesCsv('c_frames_list'),
+            opt_stickers: document.getElementById('c_opt_stickers').checked,
+            selected_stickers: getCheckedValuesCsv('c_stickers_list'),
             opt_date_stamp: document.getElementById('c_opt_date_stamp').checked,
             opt_caption: document.getElementById('c_opt_caption').checked,
             caption_mode: document.getElementById('c_caption_mode').value,
@@ -641,9 +808,13 @@
         document.getElementById('m_opt_upload').checked = ev.opt_upload === true || String(ev.opt_upload).toUpperCase() === 'TRUE';
         document.getElementById('m_opt_tags').checked = ev.opt_tags === true || String(ev.opt_tags).toUpperCase() === 'TRUE';
         document.getElementById('m_opt_frames').checked = ev.opt_frames === true || String(ev.opt_frames).toUpperCase() === 'TRUE';
+        document.getElementById('m_opt_stickers').checked = ev.opt_stickers === true || String(ev.opt_stickers).toUpperCase() === 'TRUE';
         document.getElementById('m_opt_date_stamp').checked = ev.opt_date_stamp === true || String(ev.opt_date_stamp).toUpperCase() === 'TRUE';
         document.getElementById('m_opt_caption').checked = ev.opt_caption === true || String(ev.opt_caption).toUpperCase() === 'TRUE';
         document.getElementById('m_opt_shoot_window').checked = ev.opt_shoot_window === true || String(ev.opt_shoot_window).toUpperCase() === 'TRUE';
+
+        const cat = await loadAssetsCatalog(eventId);
+        renderAssetChecklists('m', cat.frames, cat.stickers, ev.selected_frames || '', ev.selected_stickers || '');
 
         setLocalDatetimeInput('m_reveal_at', ev.reveal_at);
         setLocalDatetimeInput('m_shoot_start', ev.shoot_start);
@@ -688,6 +859,9 @@
               opt_upload: document.getElementById('m_opt_upload').checked,
               opt_tags: document.getElementById('m_opt_tags').checked,
               opt_frames: document.getElementById('m_opt_frames').checked,
+              selected_frames: getCheckedValuesCsv('m_frames_list'),
+              opt_stickers: document.getElementById('m_opt_stickers').checked,
+              selected_stickers: getCheckedValuesCsv('m_stickers_list'),
               opt_date_stamp: document.getElementById('m_opt_date_stamp').checked,
               opt_caption: document.getElementById('m_opt_caption').checked,
               opt_shoot_window: document.getElementById('m_opt_shoot_window').checked,
@@ -776,6 +950,7 @@
       }[s]));
     }
 
+    loadAssetsCatalog();
     loadCreatedEvents();
   </script>
 </body>

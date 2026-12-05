@@ -91,7 +91,25 @@
       margin-bottom: 14px;
     }
     .ratio-bar {
+      display: flex;
+      justify-content: center;
+      gap: 6px;
       margin-bottom: 10px;
+    }
+    .ratio-btn {
+      padding: 5px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #141210;
+      color: var(--muted);
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .ratio-btn.active {
+      background: var(--accent);
+      color: #18130d;
+      border-color: var(--accent);
     }
     .stage {
       position: relative;
@@ -110,14 +128,45 @@
       object-fit: cover;
       display: block;
     }
+    canvas#previewCanvas {
+      touch-action: none;
+      cursor: grab;
+    }
     canvas#liveFrameOverlay {
       position: absolute;
       inset: 0;
       width: 100%;
       height: 100%;
       pointer-events: none;
-      display: block;
       z-index: 2;
+    }
+    .sticker-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      background: #141210;
+      border: 1px solid var(--border);
+      padding: 8px 10px;
+      border-radius: 10px;
+      margin-bottom: 8px;
+      font-size: 0.8rem;
+    }
+    .mini-btn {
+      padding: 5px 9px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #282522;
+      color: var(--text);
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .mini-btn.danger {
+      border-color: #5c2d2d;
+      background: #331919;
+      color: var(--danger);
     }
     .btn-row {
       display: flex;
@@ -281,16 +330,14 @@
       <button class="tab-btn" id="tabGalleryBtn" onclick="switchTab('gallery')">อัลบั้มรูป</button>
     </div>
 
+    <!-- ส่วนหน้ากล้อง & แต่งรูปก่อนส่ง -->
     <section id="cameraSection">
       <div class="card" id="shootNoticeCard">
-        <!-- แถบเลือกสัดส่วนภาพอิสระบนหน้ากล้อง -->
-        <div class="ratio-bar">
-          <label>เลือกสัดส่วนภาพ (ระบบกรองกรอบให้ตรงขนาดอัตโนมัติ)</label>
-          <div class="chips" id="ratioChips">
-            <button type="button" class="chip" data-ratio="3:4" onclick="selectRatio('3:4')">แนวตั้ง 3:4</button>
-            <button type="button" class="chip" data-ratio="4:3" onclick="selectRatio('4:3')">แนวนอน 4:3</button>
-            <button type="button" class="chip" data-ratio="1:1" onclick="selectRatio('1:1')">จัตุรัส 1:1</button>
-          </div>
+        <!-- แถบเลือกสัดส่วนภาพบนหน้ากล้อง -->
+        <div class="ratio-bar" id="ratioBar">
+          <button type="button" class="ratio-btn" data-ratio="3:4" onclick="changeAspectRatio('3:4')">แนวตั้ง 3:4</button>
+          <button type="button" class="ratio-btn" data-ratio="4:3" onclick="changeAspectRatio('4:3')">แนวนอน 4:3</button>
+          <button type="button" class="ratio-btn" data-ratio="1:1" onclick="changeAspectRatio('1:1')">จัตุรัส 1:1</button>
         </div>
 
         <div class="stage" id="stageBox">
@@ -311,10 +358,25 @@
           <button class="secondary" id="retakeBtn" onclick="resetToLive()">ถ่ายใหม่</button>
         </div>
 
-        <!-- ตัวเลือกกรอบรูป -->
+        <!-- ตัวเลือกกรอบรูป (กรองตามสัดส่วนที่แขกเลือกอยู่ตอนนั้นอัตโนมัติ) -->
         <div class="field hidden" id="frameField">
-          <label>เลือกรอบรูป (เห็นกรอบสดตอนเล็งภาพ และเปลี่ยนได้ทั้งก่อนและหลังถ่าย)</label>
+          <label>เลือกรอบรูป (เห็นกรอบสดตอนเล็งภาพ และกรองตามสัดส่วนอัตโนมัติ)</label>
           <div class="chips" id="frameChips"></div>
+        </div>
+
+        <!-- ตัวเลือกสติกเกอร์ (ใช้ได้หลังถ่ายหรือเลือกรูปแล้ว ลากวางตำแหน่งได้อิสระ) -->
+        <div class="field hidden" id="stickerField">
+          <label>แปะสติกเกอร์ (แตะเพิ่มบนรูป แล้วลากนิ้ว/เมาส์วางตรงไหนก็ได้)</label>
+          <div class="sticker-toolbar hidden" id="stickerEditBar">
+            <span style="color:var(--muted);">ปรับสติกเกอร์ที่เลือก:</span>
+            <div style="display:flex; gap:5px; flex-wrap:wrap;">
+              <button type="button" class="mini-btn" onclick="scaleSelectedSticker(-0.15)">ย่อ -</button>
+              <button type="button" class="mini-btn" onclick="scaleSelectedSticker(0.15)">ขยาย +</button>
+              <button type="button" class="mini-btn danger" onclick="removeSelectedSticker()">ลบชิ้นนี้</button>
+              <button type="button" class="mini-btn" onclick="clearAllStickers()">ล้างทั้งหมด</button>
+            </div>
+          </div>
+          <div class="chips" id="stickerChips"></div>
         </div>
 
         <!-- ตัวเลือกแท็ก -->
@@ -341,6 +403,7 @@
       </div>
     </section>
 
+    <!-- ส่วนหน้า Countdown & แกลเลอรี -->
     <section id="gallerySection" class="hidden">
       <div class="card countdown-box hidden" id="countdownCard">
         <div>ยังไม่ถึงเวลาเปิดเผยรูปภาพ</div>
@@ -364,10 +427,10 @@
     <div class="modal-box">
       <h3 style="margin-top:0; color:var(--accent);">วิธีใช้งานกล้องอีเวนต์</h3>
       <ol style="padding-left:20px; line-height:1.65; color:var(--text); font-size:0.92rem;">
-        <li><strong>เลือกสัดส่วนและกรอบ:</strong> เลือกแนวตั้ง/แนวนอน/จัตุรัส และกดเลือกรอบรูปได้ตั้งแต่ตอนเล็งภาพ</li>
-        <li><strong>กดถ่ายรูป:</strong> กด <em>"กดถ่ายภาพ"</em> (หรือเลือกจากเครื่องหากเจ้าภาพเปิดไว้)</li>
-        <li><strong>ตกแต่งก่อนส่ง:</strong> เลือกแท็ก หรือพิมพ์คำอวยพรสั้น ๆ แล้วกด <em>"ส่งรูปเข้าอัลบั้ม"</em></li>
-        <li><strong>ดูและบันทึกรูป:</strong> ไปที่แท็บ <em>"อัลบั้มรูป"</em> กดที่รูปเพื่อดูเต็มจอ และกด <em>"บันทึกรูปลงเครื่อง"</em></li>
+        <li><strong>เลือกสัดส่วนและกดถ่ายรูป:</strong> เลือกแนวตั้ง 3:4, แนวนอน 4:3 หรือจัตุรัส 1:1 อนุญาตให้ใช้กล้อง แล้วกด <em>"กดถ่ายภาพ"</em></li>
+        <li><strong>ตกแต่งก่อนส่ง:</strong> เลือกกรอบรูป (ระบบจะคัดกรอบที่ตรงกับสัดส่วนที่คุณเลือกให้อัตโนมัติ) ใส่แท็ก หรือพิมพ์คำอวยพรสั้น ๆ แล้วกด <em>"ส่งรูปเข้าอัลบั้ม"</em></li>
+        <li><strong>โควตาต่อคน:</strong> สามารถถ่ายและส่งได้ตามจำนวนโควตาที่แสดงอยู่มุมขวาบน</li>
+        <li><strong>ดูและบันทึกรูป:</strong> ไปที่แท็บ <em>"อัลบั้มรูป"</em> กดที่รูปเพื่อดูภาพใหญ่เต็มจอ และกด <em>"บันทึกรูปลงเครื่อง"</em> (ไฟล์จะเก็บในโฟลเดอร์ดาวน์โหลดหรือแกลเลอรีของเครื่อง)</li>
       </ol>
       <button class="primary" style="width:100%;" onclick="toggleHelpModal(false)">เข้าใจแล้ว เริ่มถ่ายรูปเลย</button>
     </div>
@@ -407,10 +470,19 @@
       { frame_id: 'BUILTIN_FILM', frame_name: 'ฟิล์มวินเทจ', type: 'builtin' }
     ];
 
+    const BUILTIN_STICKERS = [
+      { sticker_id: 'STK_HEART', sticker_name: '❤️ หัวใจ', type: 'builtin' },
+      { sticker_id: 'STK_STAR', sticker_name: '⭐ ดาวทอง', type: 'builtin' },
+      { sticker_id: 'STK_CROWN', sticker_name: '👑 มงกุฎ', type: 'builtin' },
+      { sticker_id: 'STK_SPARKLE', sticker_name: '✨ วิ้งวับ', type: 'builtin' },
+      { sticker_id: 'STK_GLASSES', sticker_name: '🕶️ แว่นเท่', type: 'builtin' },
+      { sticker_id: 'STK_PARTY', sticker_name: '🎉 ฉลอง', type: 'builtin' }
+    ];
+
     let eventConfig = null;
+    let currentAspectRatio = '3:4';
     let allCustomFrames = [];
-    let preloadedImages = {}; // เก็บ Image object ของกรอบจาก Drive ที่โหลดไว้แล้ว
-    let currentRatio = '3:4';
+    let allCustomStickers = [];
     let usedQuota = 0;
     let canShootNow = true;
     let videoStream = null;
@@ -418,6 +490,13 @@
     let rawSourceImage = null;
     let selectedTag = '';
     let selectedFrameId = 'NONE';
+    let loadedFrameImg = null;
+    let driveImageCache = {}; // เก็บ Image object ของกรอบและสติกเกอร์จาก Drive ล่วงหน้า
+    let placedStickers = []; // [{ uid, sticker_id, type, drive_file_id, xRatio, yRatio, scale }]
+    let activeStickerUid = null;
+    let isDraggingSticker = false;
+    let dragOffsetX = 0;
+    let dragOffsetY = 0;
     let countdownInterval = null;
 
     function toggleHelpModal(show) {
@@ -462,18 +541,18 @@
           return;
         }
         eventConfig = data.event;
-        allCustomFrames = data.frames || [];
         usedQuota = data.usedQuota ?? 0;
         canShootNow = data.canShootNow !== false;
+        allCustomFrames = data.frames || [];
+        allCustomStickers = data.stickers || [];
 
         document.title = eventConfig.event_name || 'Event Camera';
         document.getElementById('eventTitle').textContent = eventConfig.event_name || 'Event Camera';
 
-        currentRatio = eventConfig.aspect_ratio || '3:4';
-        setupOptionalUI(allCustomFrames);
-        selectRatio(currentRatio, true);
+        setupOptionalUI();
+        preloadDriveAssets(); // โหลดรูปกรอบและสติกเกอร์ PNG เก็บพักไว้ล่วงหน้า
+        changeAspectRatio(eventConfig.aspect_ratio || '3:4');
         updateQuotaUI();
-        preloadCustomFrames(allCustomFrames);
 
         if (!canShootNow) {
           document.getElementById('snapBtn').disabled = true;
@@ -488,63 +567,50 @@
       }
     }
 
-    function preloadCustomFrames(frames) {
-      frames.forEach(async (f) => {
-        if (!f.drive_file_id || preloadedImages[f.drive_file_id]) return;
-        try {
-          const res = await fetch(`${APPS_SCRIPT_URL}?action=getFrameBase64&fileId=${encodeURIComponent(f.drive_file_id)}`);
-          const data = await res.json();
-          if (data.status === 'success' && data.dataUrl) {
-            const img = new Image();
-            img.onload = () => {
-              preloadedImages[f.drive_file_id] = img;
-              if (selectedFrameId === f.frame_id) {
-                renderLiveFrameOverlay();
-                renderComposite();
-              }
-            };
-            img.src = data.dataUrl;
-          }
-        } catch (e) {
-          console.error('Preload frame error:', e);
-        }
-      });
-    }
+    // เปลี่ยนสัดส่วนภาพบนหน้ากล้อง และกรองกรอบรูปให้ตรงสัดส่วนนั้นอัตโนมัติ
+    function changeAspectRatio(ratioStr) {
+      currentAspectRatio = ratioStr || '3:4';
 
-    function selectRatio(ratioStr, isInitial = false) {
-      currentRatio = ratioStr || '3:4';
-      document.querySelectorAll('#ratioChips .chip').forEach(btn => {
-        btn.classList.toggle('active', btn.dataset.ratio === currentRatio);
+      // อัปเดตปุ่มเลือกสัดส่วน
+      document.querySelectorAll('#ratioBar .ratio-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.ratio === currentAspectRatio);
       });
 
-      const [w, h] = currentRatio.split(':').map(Number);
+      // ปรับกรอบแสดงผลกล้อง/พรีวิว
+      const [w, h] = currentAspectRatio.split(':').map(Number);
       const stage = document.getElementById('stageBox');
       if (w && h) {
         stage.style.aspectRatio = `${w} / ${h}`;
       }
 
-      if (!isInitial) {
-        refreshFrameChipsForRatio();
+      // ถ้ากรอบที่เลือกอยู่เป็นกรอบ PNG จาก Drive ที่ไม่ตรงสัดส่วนใหม่ ให้รีเซ็ตเป็นไม่ใส่กรอบ
+      if (selectedFrameId && !selectedFrameId.startsWith('BUILTIN_') && selectedFrameId !== 'NONE') {
+        const stillValid = allCustomFrames.some(
+          f => f.frame_id === selectedFrameId && f.aspect_ratio === currentAspectRatio
+        );
+        if (!stillValid) {
+          selectedFrameId = 'NONE';
+          loadedFrameImg = null;
+        }
       }
 
+      renderFrameChipsForCurrentRatio();
       renderLiveFrameOverlay();
-      if (rawSourceImage) {
-        renderComposite();
-      }
+      renderComposite();
     }
 
-    function setupOptionalUI(customFrames) {
-      if (eventConfig.opt_upload === true || eventConfig.opt_upload === 'TRUE') {
+    function setupOptionalUI() {
+      if (eventConfig?.opt_upload === true || String(eventConfig?.opt_upload).toUpperCase() === 'TRUE') {
         document.getElementById('uploadTriggerBtn').classList.remove('hidden');
       }
 
-      if ((eventConfig.opt_caption === true || eventConfig.opt_caption === 'TRUE') &&
-          eventConfig.caption_mode !== 'note') {
+      if ((eventConfig?.opt_caption === true || String(eventConfig?.opt_caption).toUpperCase() === 'TRUE') &&
+          eventConfig?.caption_mode !== 'note') {
         document.getElementById('captionField').classList.remove('hidden');
       }
 
-      if (eventConfig.opt_tags === true || eventConfig.opt_tags === 'TRUE') {
-        const tags = String(eventConfig.tag_list || '').split(',').map(s => s.trim()).filter(Boolean);
+      if (eventConfig?.opt_tags === true || String(eventConfig?.opt_tags).toUpperCase() === 'TRUE') {
+        const tags = String(eventConfig?.tag_list || '').split(',').map(s => s.trim()).filter(Boolean);
         if (tags.length > 0) {
           const tagChips = document.getElementById('tagChips');
           tagChips.innerHTML = '';
@@ -563,53 +629,151 @@
         }
       }
 
-      if (eventConfig.opt_frames === true || eventConfig.opt_frames === 'TRUE') {
+      if (eventConfig?.opt_frames === true || String(eventConfig?.opt_frames).toUpperCase() === 'TRUE') {
         document.getElementById('frameField').classList.remove('hidden');
-        refreshFrameChipsForRatio();
+        renderFrameChipsForCurrentRatio();
+      }
+
+      if (eventConfig?.opt_stickers === true || String(eventConfig?.opt_stickers).toUpperCase() === 'TRUE') {
+        renderStickerChips();
       }
     }
 
-    function refreshFrameChipsForRatio() {
-      if (!(eventConfig?.opt_frames === true || eventConfig?.opt_frames === 'TRUE')) return;
+    function renderFrameChipsForCurrentRatio() {
+      if (!(eventConfig?.opt_frames === true || String(eventConfig?.opt_frames).toUpperCase() === 'TRUE')) return;
       const frameChips = document.getElementById('frameChips');
       frameChips.innerHTML = '';
-
-      const matchingCustom = allCustomFrames.filter(f => (f.aspect_ratio || '3:4') === currentRatio);
-      const validIds = new Set([
-        ...BUILTIN_FRAMES.map(b => b.frame_id),
-        ...matchingCustom.map(c => c.frame_id)
-      ]);
-
-      // หากกรอบที่เลือกไว้ไม่ตรงกับสัดส่วนที่เพิ่งเปลี่ยน ให้รีเซ็ตเป็น NONE กันกรอบเบี้ยว
-      if (!validIds.has(selectedFrameId)) {
-        selectedFrameId = 'NONE';
-      }
 
       BUILTIN_FRAMES.forEach(f => {
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'chip' + (selectedFrameId === f.frame_id ? ' active' : '');
         btn.textContent = f.frame_name;
-        btn.onclick = () => selectFrame(f.frame_id, btn);
+        btn.onclick = () => selectFrame(f.frame_id, null, btn);
         frameChips.appendChild(btn);
       });
 
+      const matchingCustom = allCustomFrames.filter(f => (f.aspect_ratio || '3:4') === currentAspectRatio);
       matchingCustom.forEach(f => {
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'chip' + (selectedFrameId === f.frame_id ? ' active' : '');
         btn.textContent = f.frame_name;
-        btn.onclick = () => selectFrame(f.frame_id, btn);
+        btn.onclick = () => selectFrame(f.frame_id, f.drive_file_id, btn);
         frameChips.appendChild(btn);
       });
     }
 
-    function selectFrame(frameId, btnEl) {
+    function renderStickerChips() {
+      const stickerChips = document.getElementById('stickerChips');
+      stickerChips.innerHTML = '';
+
+      BUILTIN_STICKERS.forEach(s => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'chip';
+        btn.textContent = s.sticker_name;
+        btn.onclick = () => addStickerToPhoto(s);
+        stickerChips.appendChild(btn);
+      });
+
+      allCustomStickers.forEach(s => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'chip';
+        btn.textContent = s.sticker_name;
+        btn.onclick = () => addStickerToPhoto({
+          sticker_id: s.sticker_id,
+          sticker_name: s.sticker_name,
+          type: 'drive',
+          drive_file_id: s.drive_file_id
+        });
+        stickerChips.appendChild(btn);
+      });
+    }
+
+    // โหลดไฟล์กรอบและสติกเกอร์ PNG จาก Google Drive แปลงเป็น Image object เก็บไว้ล่วงหน้า
+    function preloadDriveAssets() {
+      if (eventConfig?.opt_frames === true || String(eventConfig?.opt_frames).toUpperCase() === 'TRUE') {
+        allCustomFrames.forEach(f => {
+          if (f.drive_file_id) fetchAndCacheDriveImage(f.drive_file_id);
+        });
+      }
+      if (eventConfig?.opt_stickers === true || String(eventConfig?.opt_stickers).toUpperCase() === 'TRUE') {
+        allCustomStickers.forEach(s => {
+          if (s.drive_file_id) fetchAndCacheDriveImage(s.drive_file_id);
+        });
+      }
+    }
+
+    async function fetchAndCacheDriveImage(fileId) {
+      if (!fileId) return null;
+      if (driveImageCache[fileId] instanceof Image && driveImageCache[fileId].complete) {
+        return driveImageCache[fileId];
+      }
+      if (driveImageCache[fileId] instanceof Promise) {
+        return driveImageCache[fileId];
+      }
+
+      const loadPromise = (async () => {
+        try {
+          const res = await fetch(`${APPS_SCRIPT_URL}?action=getFrameBase64&fileId=${encodeURIComponent(fileId)}`);
+          const data = await res.json();
+          if (data.status === 'success' && data.dataUrl) {
+            return await new Promise((resolve, reject) => {
+              const img = new Image();
+              img.onload = () => {
+                driveImageCache[fileId] = img;
+                resolve(img);
+              };
+              img.onerror = reject;
+              img.src = data.dataUrl;
+            });
+          }
+        } catch (err) {
+          console.error('Preload drive image failed:', fileId, err);
+        }
+        delete driveImageCache[fileId];
+        return null;
+      })();
+
+      driveImageCache[fileId] = loadPromise;
+      return loadPromise;
+    }
+
+    // วาดกรอบตัวอย่างทับบนกล้องสดตอนกำลังเล็งภาพ
+    function renderLiveFrameOverlay() {
+      const overlay = document.getElementById('liveFrameOverlay');
+      if (!overlay) return;
+      const { width, height } = getTargetCanvasSize();
+      overlay.width = width;
+      overlay.height = height;
+      const ctx = overlay.getContext('2d');
+      ctx.clearRect(0, 0, width, height);
+
+      if (selectedFrameId.startsWith('BUILTIN_')) {
+        drawBuiltinFrame(ctx, width, height, selectedFrameId);
+      } else if (loadedFrameImg) {
+        ctx.drawImage(loadedFrameImg, 0, 0, width, height);
+      }
+    }
+
+    async function selectFrame(frameId, fileId, btnEl) {
       selectedFrameId = frameId;
       document.querySelectorAll('#frameChips .chip').forEach(c => c.classList.remove('active'));
       if (btnEl) btnEl.classList.add('active');
-      renderLiveFrameOverlay();
-      if (rawSourceImage) {
+
+      if (!fileId) {
+        loadedFrameImg = null;
+        renderLiveFrameOverlay();
+        renderComposite();
+        return;
+      }
+
+      const img = await fetchAndCacheDriveImage(fileId);
+      if (selectedFrameId === frameId && img) {
+        loadedFrameImg = img;
+        renderLiveFrameOverlay();
         renderComposite();
       }
     }
@@ -661,77 +825,13 @@
       startCamera();
     }
 
-    function getTargetCanvasSize() {
-      const [rw, rh] = (currentRatio || '3:4').split(':').map(Number);
-      const ratioW = rw || 3;
-      const ratioH = rh || 4;
-      if (ratioW >= ratioH) {
-        const width = MAX_EXPORT_LONG_EDGE;
-        const height = Math.round(width * (ratioH / ratioW));
-        return { width, height };
-      } else {
-        const height = MAX_EXPORT_LONG_EDGE;
-        const width = Math.round(height * (ratioW / ratioH));
-        return { width, height };
-      }
-    }
-
-    function getSelectedCustomFrameImage() {
-      const found = allCustomFrames.find(f => f.frame_id === selectedFrameId);
-      if (!found || !found.drive_file_id) return null;
-      return preloadedImages[found.drive_file_id] || null;
-    }
-
-    // วาดกรอบทับบนช่องมองภาพกล้องสดตอนเล็ง
-    function renderLiveFrameOverlay() {
-      const overlay = document.getElementById('liveFrameOverlay');
-      if (!overlay) return;
-      const isReview = !document.getElementById('previewCanvas').classList.contains('hidden');
-      if (isReview) {
-        overlay.classList.add('hidden');
-        return;
-      }
-      overlay.classList.remove('hidden');
-      const { width, height } = getTargetCanvasSize();
-      overlay.width = width;
-      overlay.height = height;
-      const ctx = overlay.getContext('2d');
-      ctx.clearRect(0, 0, width, height);
-
-      if (selectedFrameId.startsWith('BUILTIN_')) {
-        drawBuiltinFrame(ctx, width, height, selectedFrameId);
-      } else {
-        const customImg = getSelectedCustomFrameImage();
-        if (customImg) {
-          ctx.drawImage(customImg, 0, 0, width, height);
-        }
-      }
-    }
-
-    // ครอปภาพจากกล้องสดให้ตรงตามสัดส่วนที่เลือกตอนเล็ง
     function captureFromVideo() {
       const videoEl = document.getElementById('videoEl');
-      if (!videoEl.videoWidth || !videoEl.videoHeight) return;
-
-      const { width, height } = getTargetCanvasSize();
-      const dstRatio = width / height;
-      const vw = videoEl.videoWidth;
-      const vh = videoEl.videoHeight;
-      const srcRatio = vw / vh;
-
-      let sx = 0, sy = 0, sw = vw, sh = vh;
-      if (srcRatio > dstRatio) {
-        sw = vh * dstRatio;
-        sx = (vw - sw) / 2;
-      } else if (srcRatio < dstRatio) {
-        sh = vw / dstRatio;
-        sy = (vh - sh) / 2;
-      }
-
+      if (!videoEl.videoWidth) return;
       const tempCanvas = document.createElement('canvas');
-      tempCanvas.width = width;
-      tempCanvas.height = height;
-      tempCanvas.getContext('2d').drawImage(videoEl, sx, sy, sw, sh, 0, 0, width, height);
+      tempCanvas.width = videoEl.videoWidth;
+      tempCanvas.height = videoEl.videoHeight;
+      tempCanvas.getContext('2d').drawImage(videoEl, 0, 0);
 
       const img = new Image();
       img.onload = () => {
@@ -742,9 +842,284 @@
         document.getElementById('previewCanvas').classList.remove('hidden');
         document.getElementById('liveControls').classList.add('hidden');
         document.getElementById('reviewControls').classList.remove('hidden');
+        updateStickerFieldVisibility();
         renderComposite();
       };
       img.src = tempCanvas.toDataURL('image/jpeg', 0.92);
+    }
+
+    function handleFileSelect(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          rawSourceImage = img;
+          stopCamera();
+          document.getElementById('videoEl').classList.add('hidden');
+          document.getElementById('liveFrameOverlay').classList.add('hidden');
+          document.getElementById('previewCanvas').classList.remove('hidden');
+          document.getElementById('liveControls').classList.add('hidden');
+          document.getElementById('reviewControls').classList.remove('hidden');
+          updateStickerFieldVisibility();
+          renderComposite();
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function resetToLive() {
+      rawSourceImage = null;
+      placedStickers = [];
+      activeStickerUid = null;
+      document.getElementById('reviewControls').classList.add('hidden');
+      document.getElementById('liveControls').classList.remove('hidden');
+      document.getElementById('retryRow').classList.add('hidden');
+      updateStickerFieldVisibility();
+      setStatus('', '');
+      startCamera();
+    }
+
+    function updateStickerFieldVisibility() {
+      const enabled = eventConfig?.opt_stickers === true || String(eventConfig?.opt_stickers).toUpperCase() === 'TRUE';
+      const inReview = Boolean(rawSourceImage);
+      document.getElementById('stickerField').classList.toggle('hidden', !(enabled && inReview));
+      document.getElementById('stickerEditBar').classList.toggle('hidden', placedStickers.length === 0);
+    }
+
+    async function addStickerToPhoto(stickerDef) {
+      if (!rawSourceImage) return;
+      let imgObj = null;
+      if (stickerDef.type === 'drive' && stickerDef.drive_file_id) {
+        imgObj = await fetchAndCacheDriveImage(stickerDef.drive_file_id);
+        if (!imgObj) {
+          setStatus('โหลดรูปสติกเกอร์ไม่สำเร็จ กรุณาลองใหม่', 'err');
+          return;
+        }
+      }
+      const uid = 'ST_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+      placedStickers.push({
+        uid: uid,
+        sticker_id: stickerDef.sticker_id,
+        type: stickerDef.type,
+        drive_file_id: stickerDef.drive_file_id || '',
+        xRatio: 0.5,
+        yRatio: 0.5,
+        scale: 1.0
+      });
+      activeStickerUid = uid;
+      updateStickerFieldVisibility();
+      renderComposite();
+    }
+
+    function scaleSelectedSticker(delta) {
+      const item = placedStickers.find(s => s.uid === activeStickerUid) || placedStickers[placedStickers.length - 1];
+      if (!item) return;
+      item.scale = Math.max(0.4, Math.min(2.6, item.scale + delta));
+      renderComposite();
+    }
+
+    function removeSelectedSticker() {
+      if (placedStickers.length === 0) return;
+      const targetUid = activeStickerUid || placedStickers[placedStickers.length - 1].uid;
+      placedStickers = placedStickers.filter(s => s.uid !== targetUid);
+      activeStickerUid = placedStickers.length > 0 ? placedStickers[placedStickers.length - 1].uid : null;
+      updateStickerFieldVisibility();
+      renderComposite();
+    }
+
+    function clearAllStickers() {
+      placedStickers = [];
+      activeStickerUid = null;
+      updateStickerFieldVisibility();
+      renderComposite();
+    }
+
+    function getStickerBoxPx(st, canvasW, canvasH) {
+      const baseSize = Math.min(canvasW, canvasH) * 0.22 * st.scale;
+      let drawW = baseSize;
+      let drawH = baseSize;
+      if (st.type === 'drive' && st.drive_file_id && driveImageCache[st.drive_file_id] instanceof Image) {
+        const img = driveImageCache[st.drive_file_id];
+        if (img.width && img.height) {
+          const ratio = img.width / img.height;
+          if (ratio >= 1) {
+            drawH = baseSize / ratio;
+          } else {
+            drawW = baseSize * ratio;
+          }
+        }
+      }
+      return {
+        cx: st.xRatio * canvasW,
+        cy: st.yRatio * canvasH,
+        w: drawW,
+        h: drawH
+      };
+    }
+
+    function drawBuiltinSticker(ctx, stickerId, cx, cy, size) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      const r = size / 2;
+
+      if (stickerId === 'STK_HEART') {
+        ctx.fillStyle = '#ff4d6d';
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = size * 0.05;
+        ctx.beginPath();
+        ctx.moveTo(0, r * 0.65);
+        ctx.bezierCurveTo(-r * 1.1, -r * 0.1, -r * 0.55, -r * 0.95, 0, -r * 0.35);
+        ctx.bezierCurveTo(r * 0.55, -r * 0.95, r * 1.1, -r * 0.1, 0, r * 0.65);
+        ctx.fill();
+        ctx.stroke();
+      } else if (stickerId === 'STK_STAR') {
+        ctx.fillStyle = '#ffd166';
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = size * 0.05;
+        ctx.beginPath();
+        for (let i = 0; i < 10; i++) {
+          const rad = i % 2 === 0 ? r * 0.85 : r * 0.38;
+          const ang = (Math.PI / 5) * i - Math.PI / 2;
+          const px = Math.cos(ang) * rad;
+          const py = Math.sin(ang) * rad;
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      } else if (stickerId === 'STK_CROWN') {
+        ctx.fillStyle = '#f4a261';
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = size * 0.045;
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.75, r * 0.45);
+        ctx.lineTo(-r * 0.85, -r * 0.35);
+        ctx.lineTo(-r * 0.3, r * 0.05);
+        ctx.lineTo(0, -r * 0.55);
+        ctx.lineTo(r * 0.3, r * 0.05);
+        ctx.lineTo(r * 0.85, -r * 0.35);
+        ctx.lineTo(r * 0.75, r * 0.45);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      } else if (stickerId === 'STK_SPARKLE') {
+        ctx.fillStyle = '#fff3b0';
+        const draw4Star = (ox, oy, rad) => {
+          ctx.beginPath();
+          ctx.moveTo(ox, oy - rad);
+          ctx.quadraticCurveTo(ox, oy, ox + rad, oy);
+          ctx.quadraticCurveTo(ox, oy, ox, oy + rad);
+          ctx.quadraticCurveTo(ox, oy, ox - rad, oy);
+          ctx.quadraticCurveTo(ox, oy, ox, oy - rad);
+          ctx.fill();
+        };
+        draw4Star(-r * 0.15, -r * 0.1, r * 0.65);
+        draw4Star(r * 0.45, r * 0.35, r * 0.35);
+        draw4Star(r * 0.4, -r * 0.45, r * 0.25);
+      } else if (stickerId === 'STK_GLASSES') {
+        ctx.fillStyle = '#141414';
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = size * 0.04;
+        ctx.fillRect(-r * 0.85, -r * 0.25, r * 0.72, r * 0.45);
+        ctx.strokeRect(-r * 0.85, -r * 0.25, r * 0.72, r * 0.45);
+        ctx.fillRect(r * 0.13, -r * 0.25, r * 0.72, r * 0.45);
+        ctx.strokeRect(r * 0.13, -r * 0.25, r * 0.72, r * 0.45);
+        ctx.fillRect(-r * 0.15, -r * 0.12, r * 0.3, r * 0.1);
+      } else if (stickerId === 'STK_PARTY') {
+        ctx.fillStyle = '#ff9f1c';
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = size * 0.045;
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.55, r * 0.65);
+        ctx.lineTo(-r * 0.15, -r * 0.45);
+        ctx.lineTo(r * 0.55, r * 0.25);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#ff4d6d';
+        ctx.beginPath();
+        ctx.arc(r * 0.35, -r * 0.45, r * 0.14, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#4cc9f0';
+        ctx.beginPath();
+        ctx.arc(r * 0.65, -r * 0.15, r * 0.12, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    function setupStickerDragEvents() {
+      const canvas = document.getElementById('previewCanvas');
+
+      const getCanvasPos = (clientX, clientY) => {
+        const rect = canvas.getBoundingClientRect();
+        const scaleX = canvas.width / rect.width;
+        const scaleY = canvas.height / rect.height;
+        return {
+          x: (clientX - rect.left) * scaleX,
+          y: (clientY - rect.top) * scaleY
+        };
+      };
+
+      const onDown = (clientX, clientY) => {
+        if (!rawSourceImage || placedStickers.length === 0) return false;
+        const pos = getCanvasPos(clientX, clientY);
+        for (let i = placedStickers.length - 1; i >= 0; i--) {
+          const st = placedStickers[i];
+          const box = getStickerBoxPx(st, canvas.width, canvas.height);
+          if (Math.abs(pos.x - box.cx) <= box.w * 0.6 && Math.abs(pos.y - box.cy) <= box.h * 0.6) {
+            activeStickerUid = st.uid;
+            isDraggingSticker = true;
+            dragOffsetX = pos.x - box.cx;
+            dragOffsetY = pos.y - box.cy;
+            // ย้ายชิ้นที่เลือกขึ้นมาอยู่ชั้นบนสุด
+            placedStickers.splice(i, 1);
+            placedStickers.push(st);
+            renderComposite();
+            return true;
+          }
+        }
+        return false;
+      };
+
+      const onMove = (clientX, clientY) => {
+        if (!isDraggingSticker || !activeStickerUid) return;
+        const st = placedStickers.find(s => s.uid === activeStickerUid);
+        if (!st) return;
+        const pos = getCanvasPos(clientX, clientY);
+        st.xRatio = Math.max(0.05, Math.min(0.95, (pos.x - dragOffsetX) / canvas.width));
+        st.yRatio = Math.max(0.05, Math.min(0.95, (pos.y - dragOffsetY) / canvas.height));
+        renderComposite();
+      };
+
+      const onUp = () => {
+        isDraggingSticker = false;
+      };
+
+      canvas.addEventListener('mousedown', e => {
+        if (onDown(e.clientX, e.clientY)) e.preventDefault();
+      });
+      window.addEventListener('mousemove', e => onMove(e.clientX, e.clientY));
+      window.addEventListener('mouseup', onUp);
+
+      canvas.addEventListener('touchstart', e => {
+        if (e.touches.length === 1) {
+          const t = e.touches[0];
+          if (onDown(t.clientX, t.clientY)) e.preventDefault();
+        }
+      }, { passive: false });
+      canvas.addEventListener('touchmove', e => {
+        if (isDraggingSticker && e.touches.length === 1) {
+          e.preventDefault();
+          const t = e.touches[0];
+          onMove(t.clientX, t.clientY);
+        }
+      }, { passive: false });
+      window.addEventListener('touchend', onUp);
     }
 
     function handleFileSelect(e) {
@@ -777,6 +1152,21 @@
       startCamera();
     }
 
+    function getTargetCanvasSize() {
+      const [rw, rh] = (currentAspectRatio || '3:4').split(':').map(Number);
+      const ratioW = rw || 3;
+      const ratioH = rh || 4;
+      if (ratioW >= ratioH) {
+        const width = MAX_EXPORT_LONG_EDGE;
+        const height = Math.round(width * (ratioH / ratioW));
+        return { width, height };
+      } else {
+        const height = MAX_EXPORT_LONG_EDGE;
+        const width = Math.round(height * (ratioW / ratioH));
+        return { width, height };
+      }
+    }
+
     function drawBuiltinFrame(ctx, width, height, frameId) {
       ctx.save();
       if (frameId === 'BUILTIN_POLAROID') {
@@ -789,27 +1179,7 @@
         ctx.fillRect(0, height - bottom, width, bottom);
       } else if (frameId === 'BUILTIN_MINIMAL') {
         const inset = Math.round(Math.min(width, height) * 0.035);
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.88)';
-        ctx.lineWidth = Math.max(3, Math.round(Math.min(width, height) * 0.005));
-        ctx.strokeRect(inset, inset, width - inset * 2, height - inset * 2);
-      } else if (frameId === 'BUILTIN_FILM') {
-        const bar = Math.round(height * 0.065);
-        ctx.fillStyle = '#111111';
-        ctx.fillRect(0, 0, width, bar);
-        ctx.fillRect(0, height - bar, width, bar);
-        ctx.fillStyle = '#e5e5e5';
-        const holeW = Math.round(bar * 0.45);
-        const holeH = Math.round(bar * 0.35);
-        const step = Math.round(holeW * 2.1);
-        for (let x = holeW; x < width - holeW; x += step) {
-          ctx.fillRect(x, Math.round((bar - holeH) / 2), holeW, holeH);
-          ctx.fillRect(x, height - bar + Math.round((bar - holeH) / 2), holeW, holeH);
-        }
-      }
-      ctx.restore();
-    }
-
-    function renderComposite() {
+    function renderComposite(isExport = false) {
       if (!rawSourceImage) return;
       const canvas = document.getElementById('previewCanvas');
       const ctx = canvas.getContext('2d');
@@ -832,14 +1202,31 @@
 
       if (selectedFrameId.startsWith('BUILTIN_')) {
         drawBuiltinFrame(ctx, width, height, selectedFrameId);
-      } else {
-        const customImg = getSelectedCustomFrameImage();
-        if (customImg) {
-          ctx.drawImage(customImg, 0, 0, width, height);
-        }
+      } else if (loadedFrameImg) {
+        ctx.drawImage(loadedFrameImg, 0, 0, width, height);
       }
 
-      if (eventConfig?.opt_date_stamp === true || eventConfig?.opt_date_stamp === 'TRUE') {
+      // วาดสติกเกอร์ทั้งหมดที่แขกวางไว้บนรูป
+      placedStickers.forEach(st => {
+        const box = getStickerBoxPx(st, width, height);
+        if (st.type === 'drive' && st.drive_file_id && driveImageCache[st.drive_file_id] instanceof Image) {
+          ctx.drawImage(driveImageCache[st.drive_file_id], box.cx - box.w / 2, box.cy - box.h / 2, box.w, box.h);
+        } else {
+          drawBuiltinSticker(ctx, st.sticker_id, box.cx, box.cy, box.w);
+        }
+
+        // แสดงเส้นประล้อมรอบสติกเกอร์ชิ้นที่กำลังเลือกอยู่ (ซ่อนเส้นประตอนส่งไฟล์จริง)
+        if (!isExport && st.uid === activeStickerUid) {
+          ctx.save();
+          ctx.strokeStyle = 'rgba(224, 159, 90, 0.9)';
+          ctx.lineWidth = Math.max(2, Math.round(Math.min(width, height) * 0.004));
+          ctx.setLineDash([8, 6]);
+          ctx.strokeRect(box.cx - box.w / 2, box.cy - box.h / 2, box.w, box.h);
+          ctx.restore();
+        }
+      });
+
+      if (eventConfig?.opt_date_stamp === true || String(eventConfig?.opt_date_stamp).toUpperCase() === 'TRUE') {
         const d = new Date();
         const dateStr = `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;
         ctx.save();
@@ -855,7 +1242,7 @@
       }
 
       const caption = document.getElementById('captionInput').value.trim();
-      if ((eventConfig?.opt_caption === true || eventConfig?.opt_caption === 'TRUE') &&
+      if ((eventConfig?.opt_caption === true || String(eventConfig?.opt_caption).toUpperCase() === 'TRUE') &&
           eventConfig?.caption_mode !== 'note' && caption) {
         ctx.save();
         const baseUnit = Math.min(width, height);
@@ -896,6 +1283,8 @@
     }
 
     async function sendPhoto() {
+      // วาดภาพแบบไม่มีเส้นประกรอบสติกเกอร์ก่อนแปลงเป็น Base64 ส่งขึ้น Drive
+      renderComposite(true);
       const canvas = document.getElementById('previewCanvas');
       const imageBase64 = canvas.toDataURL('image/jpeg', JPEG_QUALITY);
       const caption = document.getElementById('captionInput').value.trim();
@@ -939,6 +1328,7 @@
           }
         }, 700);
       } catch (err) {
+        renderComposite(false);
         document.getElementById('sendBtn').disabled = false;
         document.getElementById('retakeBtn').disabled = false;
         document.getElementById('retryRow').classList.remove('hidden');
@@ -1055,6 +1445,7 @@
       el.className = 'status-msg' + (type ? ' ' + type : '');
     }
 
+    setupStickerDragEvents();
     initEvent();
   </script>
 </body>
